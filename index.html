@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="报课时">
+<title>报课时</title>
+<style>
+:root{--blue:#0a6cff;--bg:#f5f6f8;--card:#fff;--line:#ececf0;--gray:#9a9aa0;--red:#ff3b30;--org:#ff9500}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;background:var(--bg);color:#1c1c1e;padding-bottom:30px}
+main{padding:14px;max-width:520px;margin:0 auto}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.monbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.monbar b{font-size:18px}
+.nbtn{border:none;background:#f0f0f4;border-radius:999px;padding:7px 15px;font-size:14px;color:#333}
+table.cal{width:100%;border-collapse:collapse;table-layout:fixed}
+table.cal th{font-size:12px;color:var(--gray);padding:5px 0;font-weight:normal}
+table.cal td{height:52px;vertical-align:top;padding:4px 2px;font-size:15px;text-align:center;cursor:pointer;border-radius:12px}
+table.cal td.dim{color:#d1d1d6;cursor:default}
+table.cal td.sel{background:#e8f1ff}
+table.cal td .h{display:block;font-size:11px;color:var(--blue);font-weight:600}
+table.cal td .rest{display:block;font-size:11px;color:var(--gray)}
+table.cal td .pend{display:block;font-size:11px;color:var(--org)}
+table.cal td.today .d{display:inline-block;background:var(--red);color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px}
+.rec{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-top:1px solid var(--line);cursor:pointer}
+.rec:first-of-type{border-top:none}
+.rec .t{font-size:16px;font-weight:600}
+.rec .s{font-size:13px;color:var(--gray);margin-top:2px}
+.rec .amt{color:var(--blue);font-weight:700;font-size:16px;white-space:nowrap;margin-left:10px}
+button.primary{width:100%;background:var(--blue);color:#fff;border:none;border-radius:14px;padding:15px;font-size:17px;font-weight:600;margin-top:8px}
+button.ghost{width:100%;background:#f0f0f4;color:#333;border:none;border-radius:12px;padding:12px;font-size:15px;margin-top:8px}
+button.danger{width:100%;background:#fff0ef;color:var(--red);border:none;border-radius:12px;padding:12px;font-size:15px;margin-top:8px}
+label.f{display:block;font-size:13px;color:var(--gray);margin:14px 0 7px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:10px 18px;font-size:16px;color:#333}
+.chips button.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.chips button:disabled{opacity:.35}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper button{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:22px;line-height:1}
+.stepper b{font-size:20px;min-width:28px;text-align:center}
+input[type=text],input[type=password]{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;appearance:none;font-family:inherit}
+.hide{display:none}
+.msg{font-size:13px;color:var(--gray);text-align:center;padding:8px}
+.err{color:var(--red)}
+.tot{display:flex;justify-content:space-between;font-size:15px;padding:6px 2px}
+.tot b{color:var(--blue)}
+</style>
+</head>
+<body>
+<main>
+  <section id="v-lock" class="hide">
+    <div class="card">
+      <p style="font-size:16px;font-weight:700;margin-bottom:6px">报课时</p>
+      <p style="font-size:14px;color:#666;line-height:1.6">请输入访问口令（只需输一次，本机会记住）。</p>
+      <label class="f">访问口令</label>
+      <input type="password" id="keyin" placeholder="粘贴口令">
+      <button class="primary" id="keybtn">进入</button>
+      <p class="msg err" id="keyerr"></p>
+    </div>
+  </section>
+
+  <section id="v-main" class="hide">
+    <div class="card">
+      <div class="monbar"><button class="nbtn" id="prev">‹ 上月</button><b id="mon"></b><button class="nbtn" id="next">下月 ›</button></div>
+      <table class="cal"><thead><tr><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th>六</th><th>日</th></tr></thead><tbody id="calbody"></tbody></table>
+      <div id="monthtot" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="monbar"><b id="selday"></b><span class="msg" id="daytot"></span></div>
+      <div id="daylist"></div>
+      <button class="primary" id="addbtn">＋ 报课时</button>
+      <button class="ghost" id="restbtn">标为没课（休）</button>
+    </div>
+    <div class="card hide" id="formcard">
+      <b id="formttl" style="font-size:16px">报课时</b>
+      <label class="f">班级</label>
+      <div class="chips" id="f-cls"></div>
+      <label class="f">节次（可多选）</label>
+      <div class="chips" id="f-periods"></div>
+      <label class="f">课时数（默认=节次数，可改）</label>
+      <div class="stepper"><button type="button" id="h-minus">−</button><b id="h-num">0</b><button type="button" id="h-plus">＋</button></div>
+      <label class="f">标记</label>
+      <div class="chips"><button type="button" id="f-pend">待核实</button></div>
+      <label class="f">备注（可空）</label>
+      <input type="text" id="f-note" placeholder="如 代课、调课">
+      <button class="primary" id="savebtn">保存并同步</button>
+      <button class="danger hide" id="delbtn">删除这条</button>
+      <button class="ghost" id="cancelbtn">取消</button>
+      <p class="msg err" id="formerr"></p>
+    </div>
+    <div class="card">
+      <p class="msg" id="syncmsg">数据与电脑端教师AI教学助手同步</p>
+      <button class="ghost" id="reload">重新同步</button>
+      <button class="danger" id="forget">退出并忘记口令</button>
+    </div>
+  </section>
+</main>
+<script>
+const OWNER='gt9998', REPO='keshi-teacher-data', PATH='data.json';
+const API='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+PATH;
+const CLASSES=['23高级机电一班','23高级机电2班'];
+let KEY=localStorage.getItem('keshi_teacher_key')||'';
+let DB=null, SHA='', cur=new Date(), sel=fmt(new Date()), editId=null;
+let selCls=CLASSES[1], selPeriods=[], hoursNum=0, hoursTouched=false, pendOn=false;
+function fmt(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function $(id){return document.getElementById(id)}
+function b64enc(s){return btoa(unescape(encodeURIComponent(s)))}
+function b64dec(s){return decodeURIComponent(escape(atob(s.replace(/\n/g,''))))}
+
+/*__LOGIC_START__*/
+// 与桌面端 v25/v26 完全一致的签名与合并规则
+function kshSig(r){return [r.date||'',r.className||'',(r.periods||[]).slice().sort(function(a,b){return a-b}).join(','),(typeof r.hours==='number'?r.hours:(r.periods||[]).length),r.noClass?'1':'0'].join('|')}
+function tombFromState(st){var t={deleted:{},cleared:{}};['deleted','cleared'].forEach(function(k){((st&&st[k])||[]).forEach(function(e){if(e&&e.sig)t[k][e.sig]=e.at||0})});return t}
+function tombToLists(t){function L(m){return Object.keys(m||{}).sort().map(function(sig){return{sig:sig,at:m[sig]}})}return{deleted:L(t.deleted),cleared:L(t.cleared)}}
+function tombMerge(a,b){var out={deleted:{},cleared:{}};[a,b].forEach(function(t){if(!t)return;['deleted','cleared'].forEach(function(k){var m=t[k]||{};for(var s in m){if(!out[k][s]||m[s]>out[k][s])out[k][s]=m[s]}})});return out}
+function tombEffective(t){var eff={};for(var s in (t.deleted||{})){if(!t.cleared[s]||t.deleted[s]>t.cleared[s])eff[s]=true}return eff}
+function tombMaxTs(t){var m=0;['deleted','cleared'].forEach(function(k){for(var s in (t[k]||{}))if(t[k][s]>m)m=t[k][s]});return m}
+// 合并两个云端状态：记录并集（墓碑过滤）、墓碑取较新、seq 取大
+function mergeStates(a,b){
+  a=a||{records:[],deleted:[],cleared:[],seq:0}; b=b||{records:[],deleted:[],cleared:[],seq:0};
+  var tomb=tombMerge(tombFromState(a),tombFromState(b));
+  var eff=tombEffective(tomb), seen={}, records=[];
+  (a.records||[]).concat(b.records||[]).forEach(function(r){
+    if(!r||!r.date)return; var s=kshSig(r);
+    if(eff[s]||seen[s])return; seen[s]=true; records.push(r);
+  });
+  records.sort(function(x,y){return x.date<y.date?-1:(x.date>y.date?1:0)});
+  var lists=tombToLists(tomb);
+  return {records:records,deleted:lists.deleted,cleared:lists.cleared,
+    seq:Math.max(a.seq||0,b.seq||0),updatedAt:new Date().toISOString()};
+}
+// 本地意图操作（在状态副本上改，含墓碑）
+function stateAdd(st,rec,now){
+  var tomb=tombFromState(st), sig=kshSig(rec), ts=Math.max(now,tombMaxTs(tomb)+1);
+  if(tomb.deleted[sig]&&(!tomb.cleared[sig]||tomb.deleted[sig]>tomb.cleared[sig]))tomb.cleared[sig]=ts;
+  var lists=tombToLists(tomb);
+  var records=(st.records||[]).filter(function(r){return kshSig(r)!==sig}); records.push(rec);
+  return {records:records,deleted:lists.deleted,cleared:lists.cleared,seq:st.seq||0,updatedAt:new Date().toISOString()};
+}
+function stateDelete(st,rec,now){
+  var tomb=tombFromState(st), sig=kshSig(rec), ts=Math.max(now,tombMaxTs(tomb)+1);
+  tomb.deleted[sig]=ts; var lists=tombToLists(tomb);
+  return {records:(st.records||[]).filter(function(r){return kshSig(r)!==sig}),
+    deleted:lists.deleted,cleared:lists.cleared,seq:st.seq||0,updatedAt:new Date().toISOString()};
+}
+/*__LOGIC_END__*/
+
+async function gh(method,body){
+  const r=await fetch(API,{method,headers:{'Authorization':'Bearer '+KEY,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function load(){
+  const j=await gh('GET'); SHA=j.sha;
+  DB=mergeStates(JSON.parse(b64dec(j.content)),null);
+  renderAll();
+  $('syncmsg').textContent='已同步 · 共 '+DB.records.length+' 条记录';
+}
+// 推送：先拉最新合并本地意图再推，冲突重试，防覆盖对方新数据
+async function pushState(){
+  for(let i=0;i<3;i++){
+    try{
+      const j=await gh('GET'); const fresh=JSON.parse(b64dec(j.content));
+      DB=mergeStates(fresh,DB); DB.seq=(fresh.seq||0)+1; DB.updatedAt=new Date().toISOString();
+      const r=await gh('PUT',{message:'keshi sync',content:b64enc(JSON.stringify(DB,null,1)),sha:j.sha});
+      SHA=r.content.sha; renderAll();
+      $('syncmsg').textContent='已同步 · 共 '+DB.records.length+' 条记录';
+      return;
+    }catch(e){ if(i===2) throw e; }
+  }
+}
+function show(v){
+  $('v-lock').classList.toggle('hide',v!=='lock');
+  $('v-main').classList.toggle('hide',v!=='main');
+}
+function dayRecs(d){return DB.records.filter(r=>r.date===d)}
+function renderAll(){ renderCal(); renderDay(); }
+function renderCal(){
+  const y=cur.getFullYear(), m=cur.getMonth();
+  $('mon').textContent=y+'年'+(m+1)+'月';
+  const first=new Date(y,m,1); const startDay=(first.getDay()+6)%7;
+  const days=new Date(y,m+1,0).getDate(), prevDays=new Date(y,m,0).getDate();
+  let html='<tr>', cell=0;
+  const todayS=fmt(new Date());
+  for(let i=0;i<42;i++){
+    let dnum, ds, dim=false;
+    if(i<startDay){ dnum=prevDays-startDay+1+i; dim=true; ds=fmt(new Date(y,m-1,dnum)); }
+    else if(i>=startDay+days){ dnum=i-startDay-days+1; dim=true; ds=fmt(new Date(y,m+1,dnum)); }
+    else { dnum=i-startDay+1; ds=fmt(new Date(y,m,dnum)); }
+    const recs=dim?[]:dayRecs(ds);
+    const hrs=recs.filter(r=>!r.noClass).reduce((a,r)=>a+(+r.hours||0),0);
+    const rest=recs.some(r=>r.noClass), pend=recs.some(r=>r.pendingVerify);
+    html+='<td class="'+(dim?'dim':'')+(ds===sel&&!dim?' sel':'')+(ds===todayS?' today':'')+'" data-d="'+(dim?'':ds)+'"><span class="d">'+dnum+'</span>'
+      +(hrs?'<span class="h">'+hrs+'课时</span>':'')+(rest&&!hrs?'<span class="rest">休</span>':'')+(pend?'<span class="pend">待核实</span>':'')+'</td>';
+    cell++; if(cell%7===0 && i<41) html+='</tr><tr>';
+  }
+  $('calbody').innerHTML=html+'</tr>';
+  document.querySelectorAll('#calbody td[data-d]').forEach(td=>{ if(td.dataset.d) td.onclick=()=>{ sel=td.dataset.d; renderCal(); renderDay(); closeForm(); }; });
+  const ym=y+'-'+String(m+1).padStart(2,'0');
+  const mrecs=DB.records.filter(r=>r.date.startsWith(ym)&&!r.noClass);
+  const tot=mrecs.reduce((a,r)=>a+(+r.hours||0),0);
+  let sub=CLASSES.map(c=>{const h=mrecs.filter(r=>r.className===c).reduce((a,r)=>a+(+r.hours||0),0);return '<div class="tot"><span>'+c.replace('23高级机电','')+'</span><span>'+h+' 课时</span></div>'}).join('');
+  $('monthtot').innerHTML=sub+'<div class="tot"><span><b>本月合计</b></span><b>'+tot+' 课时</b></div>';
+}
+function renderDay(){
+  const p=sel.split('-'); $('selday').textContent=(+p[1])+'月'+(+p[2])+'日';
+  const recs=dayRecs(sel);
+  const hrs=recs.filter(r=>!r.noClass).reduce((a,r)=>a+(+r.hours||0),0);
+  $('daytot').textContent=recs.length?(hrs?('共 '+hrs+' 课时'):'没课'):'';
+  $('daylist').innerHTML=recs.length?recs.map(r=>r.noClass
+    ? '<div class="rec" data-id="'+r.id+'"><div><div class="t">没课（休）</div></div><div class="amt">0</div></div>'
+    : '<div class="rec" data-id="'+r.id+'"><div><div class="t">'+r.className+'</div><div class="s">第'+(r.periods||[]).join('、')+'节'+(r.pendingVerify?' · 待核实':'')+(r.note?' · '+r.note:'')+'</div></div><div class="amt">'+r.hours+'课时</div></div>').join('')
+    :'<p class="msg">这天还没报课时</p>';
+  document.querySelectorAll('#daylist .rec').forEach(el=>el.onclick=()=>openForm(el.dataset.id));
+  $('restbtn').textContent=recs.some(r=>r.noClass)?'取消没课标记':'标为没课（休）';
+}
+function renderCls(){
+  $('f-cls').innerHTML=CLASSES.map(c=>'<button type="button" data-n="'+c+'" class="'+(c===selCls?'on':'')+'">'+c.replace('23高级机电','')+'</button>').join('');
+  document.querySelectorAll('#f-cls button').forEach(b=>b.onclick=()=>{selCls=b.dataset.n;renderCls()});
+}
+function renderPeriods(){
+  $('f-periods').innerHTML=[1,2,3,4,5,6,7,8].map(n=>'<button type="button" data-n="'+n+'" class="'+(selPeriods.includes(n)?'on':'')+'">第'+n+'节</button>').join('');
+  document.querySelectorAll('#f-periods button').forEach(b=>b.onclick=()=>{
+    const n=+b.dataset.n;
+    selPeriods=selPeriods.includes(n)?selPeriods.filter(x=>x!==n):selPeriods.concat(n).sort((a,b2)=>a-b2);
+    if(!hoursTouched) hoursNum=selPeriods.length;
+    renderPeriods(); syncHours();
+  });
+}
+function syncHours(){ $('h-num').textContent=hoursNum; }
+$('h-minus').onclick=()=>{ if(hoursNum>0)hoursNum--; hoursTouched=true; syncHours(); };
+$('h-plus').onclick=()=>{ hoursNum++; hoursTouched=true; syncHours(); };
+$('f-pend').onclick=()=>{ pendOn=!pendOn; $('f-pend').classList.toggle('on',pendOn); };
+function openForm(id){
+  editId=id||null;
+  const r=id?DB.records.find(x=>x.id===id):null;
+  if(r&&r.noClass){ if(confirm('取消这天的没课标记？')){ DB=stateDelete(DB,r,Date.now()); pushState().catch(()=>alert('同步失败，请检查网络')); } return; }
+  if(r){ selCls=r.className; selPeriods=(r.periods||[]).slice(); hoursNum=r.hours; hoursTouched=true; pendOn=!!r.pendingVerify; $('f-note').value=r.note||'';
+    $('formttl').textContent='改课时'; $('delbtn').classList.remove('hide');
+  } else { selPeriods=[]; hoursNum=0; hoursTouched=false; pendOn=false; $('f-note').value='';
+    $('formttl').textContent='报课时'; $('delbtn').classList.add('hide');
+  }
+  $('f-pend').classList.toggle('on',pendOn);
+  renderCls(); renderPeriods(); syncHours();
+  $('formcard').classList.remove('hide');
+  $('formcard').scrollIntoView({behavior:'smooth'});
+}
+function closeForm(){ $('formcard').classList.add('hide'); editId=null; }
+$('addbtn').onclick=()=>openForm(null);
+$('cancelbtn').onclick=closeForm;
+$('savebtn').onclick=async()=>{
+  $('formerr').textContent='';
+  if(!selPeriods.length){ $('formerr').textContent='请先选节次'; return; }
+  const rec={id:editId||('k'+Date.now()),date:sel,className:selCls,periods:selPeriods.slice(),
+    hours:hoursNum,pendingVerify:pendOn,note:$('f-note').value.trim(),noClass:false};
+  if(editId){ const old=DB.records.find(x=>x.id===editId);
+    if(old&&kshSig(old)!==kshSig(rec)) DB=stateDelete(DB,old,Date.now()); }
+  DB=stateAdd(DB,rec,Date.now());
+  try{ await pushState(); closeForm(); }
+  catch(e){ $('formerr').textContent='保存失败，请检查网络后重试'; renderAll(); }
+};
+$('delbtn').onclick=async()=>{
+  if(!confirm('确定删除这条课时？电脑端也会同步删除。')) return;
+  const r=DB.records.find(x=>x.id===editId); if(!r) return;
+  DB=stateDelete(DB,r,Date.now());
+  try{ await pushState(); closeForm(); }catch(e){ alert('删除同步失败，请重试'); renderAll(); }
+};
+$('restbtn').onclick=async()=>{
+  const recs=dayRecs(sel), rest=recs.find(r=>r.noClass);
+  if(rest){ DB=stateDelete(DB,rest,Date.now()); }
+  else{ DB=stateAdd(DB,{id:'nc-'+sel,date:sel,className:'',periods:[],hours:0,pendingVerify:false,note:'',noClass:true},Date.now()); }
+  try{ await pushState(); }catch(e){ alert('同步失败，请检查网络'); renderAll(); }
+};
+$('prev').onclick=()=>{ cur=new Date(cur.getFullYear(),cur.getMonth()-1,1); renderCal(); };
+$('next').onclick=()=>{ cur=new Date(cur.getFullYear(),cur.getMonth()+1,1); renderCal(); };
+$('reload').onclick=async()=>{ try{ await load(); }catch(e){ alert('同步失败，请检查网络'); } };
+$('forget').onclick=()=>{ if(confirm('忘记口令后，本机需要重新输入口令。继续？')){ localStorage.removeItem('keshi_teacher_key'); location.reload(); } };
+$('keybtn').onclick=async()=>{
+  KEY=$('keyin').value.trim(); $('keyerr').textContent='';
+  if(!KEY){ $('keyerr').textContent='请先输入口令'; return; }
+  try{ await load(); localStorage.setItem('keshi_teacher_key',KEY); show('main'); }
+  catch(e){ $('keyerr').textContent='口令不对或网络不通，请核对后重试'; }
+};
+(function init(){
+  const h=location.hash.match(/k=([^&]+)/);
+  if(h){ KEY=decodeURIComponent(h[1]); localStorage.setItem('keshi_teacher_key',KEY); history.replaceState(null,'',location.pathname); }
+  if(KEY){ load().then(()=>show('main')).catch(()=>show('lock')); } else show('lock');
+})();
+</script>
+</body>
+</html>
